@@ -5,13 +5,13 @@ PackageVersion: 0.1.0
 PackageLocale: en-US
 Publisher: zhaoblake
 PublisherUrl: https://github.com/zhaoblake
-PublisherSupportUrl: https://github.com/zhaoblake/iuv/issues
+PublisherSupportUrl: https://github.com/iuv-ai/iuv-probe/issues
 PackageName: iuv
-PackageUrl: https://github.com/zhaoblake/iuv
+PackageUrl: https://github.com/iuv-ai/iuv-probe
 License: MIT
-LicenseUrl: https://github.com/zhaoblake/iuv/blob/v0.1.0/LICENSE
+LicenseUrl: https://github.com/iuv-ai/iuv-probe/blob/v0.1.0/LICENSE
 ShortDescription: Command-line tool for checking large language model API compatibility.
 Moniker: iuv
-ReleaseNotesUrl: https://github.com/zhaoblake/iuv/releases/tag/v0.1.0
+ReleaseNotesUrl: https://github.com/iuv-ai/iuv-probe/releases/tag/v0.1.0
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
