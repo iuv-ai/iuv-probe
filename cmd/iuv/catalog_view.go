@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
-func (v textView) catalog(checks []iuv.CheckInfo) []string {
+func (v textView) catalog(checks []probe.CheckInfo) []string {
 	const idIndent = "  "
-	var protocols []iuv.Protocol
-	groups := make(map[iuv.Protocol][]iuv.CheckInfo)
+	var protocols []probe.Protocol
+	groups := make(map[probe.Protocol][]probe.CheckInfo)
 	var longestID int
 	for _, check := range checks {
 		if _, seen := groups[check.Protocol]; !seen {

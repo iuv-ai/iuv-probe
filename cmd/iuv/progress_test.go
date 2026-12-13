@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
 func TestSplitKeyboardInput(t *testing.T) {
@@ -26,7 +26,7 @@ func TestSplitKeyboardInput(t *testing.T) {
 func TestDashboardUpdatesAndRedrawsOnResize(t *testing.T) {
 	p := &progress{}
 	now := time.Unix(100, 0)
-	p.update(iuv.Event{Kind: iuv.ProbeStarted, Protocol: iuv.Messages, Time: now, Total: 2, Model: "fixture", BaseURL: "http://fixture.test"})
+	p.update(probe.Event{Kind: probe.ProbeStarted, Protocol: probe.Messages, Time: now, Total: 2, Model: "fixture", BaseURL: "http://fixture.test"})
 	var output bytes.Buffer
 	width := 140
 	term := terminal{writer: &output, size: func() (int, int) { return width, 24 }}
@@ -36,9 +36,9 @@ func TestDashboardUpdatesAndRedrawsOnResize(t *testing.T) {
 	assertOutput(t, strings.Join(term.frame, "\n"), "http://fixture.test · fixture · messages\nRunning · 0/2 resolved",
 		"Waiting for the first result.", "Ctrl+C cancel")
 
-	p.update(iuv.Event{Kind: iuv.AttemptStarted, Check: iuv.Temperature})
-	p.update(iuv.Event{Kind: iuv.AttemptStarted, Check: iuv.Temperature, Attempt: 2})
-	p.update(iuv.Event{Kind: iuv.CheckFinished, Check: iuv.Temperature, Status: iuv.Inconclusive,
+	p.update(probe.Event{Kind: probe.AttemptStarted, Check: probe.Temperature})
+	p.update(probe.Event{Kind: probe.AttemptStarted, Check: probe.Temperature, Attempt: 2})
+	p.update(probe.Event{Kind: probe.CheckFinished, Check: probe.Temperature, Status: probe.Inconclusive,
 		Reason: "Insufficient evidence", VerificationMethod: "statistical", ValidSamples: 3, PlannedSamples: 180, CleanupStatus: "incomplete"})
 	if err := term.draw(p, now); err != nil {
 		t.Fatal(err)
@@ -46,7 +46,7 @@ func TestDashboardUpdatesAndRedrawsOnResize(t *testing.T) {
 	assertOutput(t, strings.Join(term.frame, "\n"), "http://fixture.test · fixture · messages\nRunning · 1/2 resolved",
 		"2 HTTP attempts", "ATTENTION", "messages.temperature", "Insufficient evidence", "3/180 valid", "Cleanup: incomplete")
 
-	p.update(iuv.Event{Kind: iuv.CheckFinished, Check: iuv.Baseline, Status: iuv.Supported, Reason: "Valid baseline."})
+	p.update(probe.Event{Kind: probe.CheckFinished, Check: probe.Baseline, Status: probe.Supported, Reason: "Valid baseline."})
 	width = 75
 	output.Reset()
 	if err := term.draw(p, now); err != nil {
@@ -69,10 +69,10 @@ func TestDashboardUpdatesAndRedrawsOnResize(t *testing.T) {
 func TestLiveReportFitsNarrowTerminal(t *testing.T) {
 	p := &progress{}
 	now := time.Unix(100, 0)
-	p.update(iuv.Event{Kind: iuv.ProbeStarted, Protocol: iuv.ChatCompletions, Time: now, Total: 3, Model: "fixture", BaseURL: "https://fixture.test/v1"})
-	p.update(iuv.Event{Kind: iuv.CheckFinished, Check: iuv.Temperature,
-		Status: iuv.Unsupported, Reason: "The provider rejected the target request."})
-	p.update(iuv.Event{Kind: iuv.CheckFinished, Check: iuv.Baseline, Status: iuv.Supported})
+	p.update(probe.Event{Kind: probe.ProbeStarted, Protocol: probe.ChatCompletions, Time: now, Total: 3, Model: "fixture", BaseURL: "https://fixture.test/v1"})
+	p.update(probe.Event{Kind: probe.CheckFinished, Check: probe.Temperature,
+		Status: probe.Unsupported, Reason: "The provider rejected the target request."})
+	p.update(probe.Event{Kind: probe.CheckFinished, Check: probe.Baseline, Status: probe.Supported})
 	for _, width := range []int{8, 19, 20, 32, 79} {
 		for _, height := range []int{1, 4, 7, 24} {
 			v := textView{width: width, color: true, unicode: true}
@@ -94,8 +94,8 @@ func TestLiveReportFitsNarrowTerminal(t *testing.T) {
 func TestDashboardWrapsWideModelAndReason(t *testing.T) {
 	now := time.Unix(100, 0)
 	p := &progress{}
-	p.update(iuv.Event{Kind: iuv.ProbeStarted, Protocol: iuv.Messages, Time: now, Total: 1, Model: strings.Repeat("模型", 10)})
-	p.update(iuv.Event{Kind: iuv.CheckFinished, Check: iuv.Baseline, Status: iuv.Skipped, Reason: strings.Repeat("汉字", 8)})
+	p.update(probe.Event{Kind: probe.ProbeStarted, Protocol: probe.Messages, Time: now, Total: 1, Model: strings.Repeat("模型", 10)})
+	p.update(probe.Event{Kind: probe.CheckFinished, Check: probe.Baseline, Status: probe.Skipped, Reason: strings.Repeat("汉字", 8)})
 	v := textView{width: 26, color: true, unicode: true}
 	frame := sgrPattern.ReplaceAllString(strings.Join(v.dashboard(p, now, 16), "\n"), "")
 	assertOutput(t, frame, strings.Repeat("模型", 6)+"模\n型"+strings.Repeat("模型", 3)+" · messages\nRunning · 1/1 resolved",
@@ -116,11 +116,11 @@ func TestProgressReturnsReportWithoutWaitingForInput(t *testing.T) {
 		writer: &output, input: make(chan []byte), size: func() (int, int) { return 80, 24 },
 		closeInput: func() { closed = true }, restore: func() { restored = true },
 	}
-	report := &iuv.Report{}
-	got, err := runWithProgress(ctx, func(_ context.Context, observe func(iuv.Event)) (*iuv.Report, error) {
-		observe(iuv.Event{Kind: iuv.ProbeStarted, Time: time.Now(), Total: 1})
-		observe(iuv.Event{Kind: iuv.CheckFinished, Check: iuv.Baseline, Status: iuv.Supported})
-		observe(iuv.Event{Kind: iuv.ProbeFinished})
+	report := &probe.Report{}
+	got, err := runWithProgress(ctx, func(_ context.Context, observe func(probe.Event)) (*probe.Report, error) {
+		observe(probe.Event{Kind: probe.ProbeStarted, Time: time.Now(), Total: 1})
+		observe(probe.Event{Kind: probe.CheckFinished, Check: probe.Baseline, Status: probe.Supported})
+		observe(probe.Event{Kind: probe.ProbeFinished})
 		return report, nil
 	}, display)
 	if got != report || err != nil || ctx.Err() != nil {
@@ -137,8 +137,8 @@ func TestProgressCtrlCCancelsActiveRun(t *testing.T) {
 	input := make(chan []byte, 1)
 	input <- []byte{3}
 	display := &terminal{writer: &bytes.Buffer{}, input: input, size: func() (int, int) { return 80, 24 }}
-	_, err := runWithProgress(ctx, func(ctx context.Context, observe func(iuv.Event)) (*iuv.Report, error) {
-		observe(iuv.Event{Kind: iuv.ProbeStarted, Time: time.Now(), Total: 1})
+	_, err := runWithProgress(ctx, func(ctx context.Context, observe func(probe.Event)) (*probe.Report, error) {
+		observe(probe.Event{Kind: probe.ProbeStarted, Time: time.Now(), Total: 1})
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}, display)
@@ -157,8 +157,8 @@ func TestProgressWriteFailureCancelsRunAndRestoresTerminal(t *testing.T) {
 	display := &terminal{writer: failedDisplay{failure}, size: func() (int, int) { return 80, 24 }, closeInput: func() { closed = true }, restore: func() { restored = true }}
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	_, err := runWithProgress(ctx, func(ctx context.Context, observe func(iuv.Event)) (*iuv.Report, error) {
-		observe(iuv.Event{Kind: iuv.ProbeStarted, Time: time.Now(), Total: 1})
+	_, err := runWithProgress(ctx, func(ctx context.Context, observe func(probe.Event)) (*probe.Report, error) {
+		observe(probe.Event{Kind: probe.ProbeStarted, Time: time.Now(), Total: 1})
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}, display)

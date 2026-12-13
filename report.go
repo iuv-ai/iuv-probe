@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 // Find returns a check's result, including an implicit baseline if present.
 func (r *Report) Find(check Check) (Result, bool) {

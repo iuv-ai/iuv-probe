@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 var chatCompletionsChecks = []check{
 	streamCheck(ChatCompletions),

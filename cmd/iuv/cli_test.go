@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/zhaoblake/iuv"
-	"github.com/zhaoblake/iuv/internal/version"
+	"github.com/iuv-ai/iuv-probe"
+	"github.com/iuv-ai/iuv-probe/internal/version"
 )
 
 func TestVersionCommandsPrintOnlyTheVersionLine(t *testing.T) {
@@ -99,11 +99,11 @@ func TestProbeRunsOnlyTheSelectedProtocol(t *testing.T) {
 			if code := run(args, &out, &diag); code != 0 || diag.Len() != 0 {
 				t.Fatalf("exit %d, stderr %q", code, diag.String())
 			}
-			var report iuv.Report
+			var report probe.Report
 			if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 				t.Fatal(err)
 			}
-			want := iuv.AllChecks(iuv.Protocol(tc.protocol))
+			want := probe.AllChecks(probe.Protocol(tc.protocol))
 			if len(report.Results) != len(want) {
 				t.Fatalf("without --include: got %d checks, want %d", len(report.Results), len(want))
 			}
@@ -127,11 +127,11 @@ func TestProbeAcceptsQualifiedCheckWithDots(t *testing.T) {
 	if code := run(args, &out, &diag); code != 0 || diag.Len() != 0 {
 		t.Fatalf("exit %d, stderr %q", code, diag.String())
 	}
-	var report iuv.Report
+	var report probe.Report
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Results) != 2 || report.Results[0].Check != iuv.Baseline || report.Results[1].Check != iuv.TextFormatJSONSchema {
+	if len(report.Results) != 2 || report.Results[0].Check != probe.Baseline || report.Results[1].Check != probe.TextFormatJSONSchema {
 		t.Fatalf("unexpected selected checks: %+v", report.Results)
 	}
 }
@@ -165,14 +165,14 @@ func TestProbeWritesMachineReadableReportOnRejection(t *testing.T) {
 	if code := run(args, &out, &diag); code != 0 || diag.Len() != 0 {
 		t.Fatalf("exit %d, stderr %q", code, diag.String())
 	}
-	var r iuv.Report
+	var r probe.Report
 	if err := json.Unmarshal(out.Bytes(), &r); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(out.String(), "fixture-key") {
 		t.Fatal("JSON report contains the API key")
 	}
-	if r.Protocol != iuv.Responses || bytes.Count(out.Bytes(), []byte(`"protocol":`)) != 1 {
+	if r.Protocol != probe.Responses || bytes.Count(out.Bytes(), []byte(`"protocol":`)) != 1 {
 		t.Errorf("protocol must appear once at report level: %s", out.Bytes())
 	}
 	if r.SchemaVersion != "2" {
@@ -184,13 +184,13 @@ func TestProbeWritesMachineReadableReportOnRejection(t *testing.T) {
 	if len(r.Results) != 2 {
 		t.Fatalf("got %d results, want baseline and store", len(r.Results))
 	}
-	if base, ok := r.Find(iuv.Baseline); !ok || base.Status != iuv.Supported || base.Requested {
+	if base, ok := r.Find(probe.Baseline); !ok || base.Status != probe.Supported || base.Requested {
 		t.Error("baseline not reported as supported")
 	}
-	if store := r.Results[1]; store.Check != iuv.Store || store.Status != iuv.Unsupported || !store.Requested {
+	if store := r.Results[1]; store.Check != probe.Store || store.Status != probe.Unsupported || !store.Requested {
 		t.Errorf("second result = %s (%s), want responses.store (unsupported)", store.Check, store.Status)
 	}
-	if got := r.Summary[iuv.Unsupported]; got != 1 {
+	if got := r.Summary[probe.Unsupported]; got != 1 {
 		t.Errorf("unsupported count = %d, want 1", got)
 	}
 }
@@ -211,11 +211,11 @@ func TestProbeDeepFlag(t *testing.T) {
 		if code := run(args, &out, &diag); code != 0 {
 			t.Fatalf("deep=%t: exit %d: %s", deep, code, diag.String())
 		}
-		var report iuv.Report
+		var report probe.Report
 		if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 			t.Fatal(err)
 		}
-		result, ok := report.Find(iuv.Temperature)
+		result, ok := report.Find(probe.Temperature)
 		if !ok || (result.Verification != nil && result.Verification.Method == "statistical") != deep {
 			t.Errorf("deep=%t: unexpected temperature verification: %+v", deep, result.Verification)
 		}
@@ -223,7 +223,7 @@ func TestProbeDeepFlag(t *testing.T) {
 }
 
 func TestHumanReportsShowEvidenceAndEscapeCells(t *testing.T) {
-	r := &iuv.Report{Protocol: iuv.Messages, Results: []iuv.Result{{Check: iuv.Temperature, Status: iuv.Inconclusive, Reason: "a|b<note>\nnext\x1b", Verification: &iuv.Verification{Method: "statistical", ValidSamples: 4, PlannedSamples: 180}}}}
+	r := &probe.Report{Protocol: probe.Messages, Results: []probe.Result{{Check: probe.Temperature, Status: probe.Inconclusive, Reason: "a|b<note>\nnext\x1b", Verification: &probe.Verification{Method: "statistical", ValidSamples: 4, PlannedSamples: 180}}}}
 	for _, format := range []string{"markdown", "text"} {
 		var out bytes.Buffer
 		if err := renderReport(&out, format, r, nil); err != nil {

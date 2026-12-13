@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 import "testing"
 

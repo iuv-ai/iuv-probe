@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 // Check names a behavior or parameter within the protocol of a ProbeRequest.
 // AllChecks lists the checks available for a particular protocol.

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/iuv-ai/iuv-probe"
 	"github.com/rivo/uniseg"
-	"github.com/zhaoblake/iuv"
 	"golang.org/x/term"
 )
 
@@ -97,7 +97,7 @@ func (v textView) indent(value, prefix, style string) []string {
 	return lines
 }
 
-func (v textView) probeContext(baseURL, model string, protocol iuv.Protocol) []string {
+func (v textView) probeContext(baseURL, model string, protocol probe.Protocol) []string {
 	var fields []string
 	for _, value := range []string{baseURL, model, string(protocol)} {
 		if value != "" {
@@ -129,40 +129,40 @@ func (v textView) runLines(state string, resolved, total, attempts int, duration
 	return v.parts(v.section(state), fmt.Sprintf("%d/%d resolved", resolved, total), elapsed(duration)+" elapsed", httpAttemptCount(attempts))
 }
 
-var statusOrder = []iuv.Status{iuv.Supported, iuv.Accepted, iuv.Unsupported, iuv.Ineffective, iuv.Inconclusive, iuv.Skipped}
+var statusOrder = []probe.Status{probe.Supported, probe.Accepted, probe.Unsupported, probe.Ineffective, probe.Inconclusive, probe.Skipped}
 
 const otherPriority = 3
 
-func attentionPriority(s iuv.Status) int {
+func attentionPriority(s probe.Status) int {
 	switch s {
-	case iuv.Unsupported:
+	case probe.Unsupported:
 		return 0
-	case iuv.Ineffective:
+	case probe.Ineffective:
 		return 1
-	case iuv.Inconclusive:
+	case probe.Inconclusive:
 		return 2
 	default:
 		return otherPriority
 	}
 }
 
-func (v textView) statusMark(s iuv.Status) string {
+func (v textView) statusMark(s probe.Status) string {
 	switch s {
-	case iuv.Supported:
+	case probe.Supported:
 		if v.unicode {
 			return "✓"
 		}
 		return "+"
-	case iuv.Accepted:
+	case probe.Accepted:
 		return "~"
-	case iuv.Unsupported:
+	case probe.Unsupported:
 		if v.unicode {
 			return "×"
 		}
 		return "x"
-	case iuv.Ineffective:
+	case probe.Ineffective:
 		return "!"
-	case iuv.Inconclusive:
+	case probe.Inconclusive:
 		return "?"
 	default:
 		if v.unicode {
@@ -172,26 +172,26 @@ func (v textView) statusMark(s iuv.Status) string {
 	}
 }
 
-func statusColor(s iuv.Status) string {
+func statusColor(s probe.Status) string {
 	switch s {
-	case iuv.Supported:
+	case probe.Supported:
 		return colorGreen
-	case iuv.Accepted:
+	case probe.Accepted:
 		return colorBlue
-	case iuv.Unsupported:
+	case probe.Unsupported:
 		return colorRed
-	case iuv.Ineffective, iuv.Inconclusive:
+	case probe.Ineffective, probe.Inconclusive:
 		return colorYellow
 	default:
 		return colorText
 	}
 }
 
-func (v textView) status(s iuv.Status) string {
+func (v textView) status(s probe.Status) string {
 	return v.paint(v.statusMark(s)+" "+string(s), "1;"+statusColor(s))
 }
 
-func (v textView) statusLines(counts map[iuv.Status]int) []string {
+func (v textView) statusLines(counts map[probe.Status]int) []string {
 	var parts []string
 	for _, status := range statusOrder {
 		if n := counts[status]; n > 0 {
@@ -208,7 +208,7 @@ func (v textView) resultID(id string, wrap bool) []string {
 	return []string{v.paint(id, styleHeading)}
 }
 
-func (v textView) resultLabel(s iuv.Status, id string) string {
+func (v textView) resultLabel(s probe.Status, id string) string {
 	label := v.status(s)
 	if v.width < 16+displayWidth(id) {
 		return label + "  " + id

@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 // Verification describes the scope and evidence of an optional deep check.
 // It never includes generated text, response IDs, or supplied metadata values.

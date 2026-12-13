@@ -8,27 +8,27 @@ import (
 	"slices"
 	"time"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
-type probeFunc func(context.Context, func(iuv.Event)) (*iuv.Report, error)
+type probeFunc func(context.Context, func(probe.Event)) (*probe.Report, error)
 
 // One loop owns the display. The SDK observer only transfers events; it never
 // writes to the terminal or shares mutable state with the renderer.
-func runWithProgress(ctx context.Context, run probeFunc, display *terminal) (*iuv.Report, error) {
+func runWithProgress(ctx context.Context, run probeFunc, display *terminal) (*probe.Report, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer display.close()
-	events := make(chan iuv.Event)
+	events := make(chan probe.Event)
 	type outcome struct {
-		report *iuv.Report
+		report *probe.Report
 		err    error
 	}
 	done := make(chan outcome, 1)
 	go func() {
-		report, err := run(ctx, func(e iuv.Event) {
+		report, err := run(ctx, func(e probe.Event) {
 			switch e.Kind {
-			case iuv.ProbeStarted, iuv.AttemptStarted, iuv.CheckFinished:
+			case probe.ProbeStarted, probe.AttemptStarted, probe.CheckFinished:
 				events <- e
 			}
 		})
@@ -52,7 +52,7 @@ func runWithProgress(ctx context.Context, run probeFunc, display *terminal) (*iu
 		select {
 		case e := <-events:
 			p.update(e)
-			if e.Kind == iuv.ProbeStarted {
+			if e.Kind == probe.ProbeStarted {
 				draw()
 			}
 		case <-tick.C:
@@ -83,33 +83,33 @@ func runWithProgress(ctx context.Context, run probeFunc, display *terminal) (*iu
 
 type progress struct {
 	baseURL, model      string
-	protocol            iuv.Protocol
+	protocol            probe.Protocol
 	started             time.Time
 	total, httpAttempts int
 	results             []resultRow
-	catalogOrder        map[iuv.Check]int
+	catalogOrder        map[probe.Check]int
 	offset, page, limit int
 }
 
-func (p *progress) update(e iuv.Event) {
+func (p *progress) update(e probe.Event) {
 	switch e.Kind {
-	case iuv.ProbeStarted:
+	case probe.ProbeStarted:
 		p.protocol = e.Protocol
-		p.catalogOrder = make(map[iuv.Check]int)
-		for i, check := range iuv.AllChecks(e.Protocol) {
+		p.catalogOrder = make(map[probe.Check]int)
+		for i, check := range probe.AllChecks(e.Protocol) {
 			p.catalogOrder[check] = i + 1
 		}
 		p.baseURL, p.model, p.total, p.started = e.BaseURL, e.Model, e.Total, e.Time
-	case iuv.AttemptStarted:
+	case probe.AttemptStarted:
 		p.httpAttempts++
-	case iuv.CheckFinished:
+	case probe.CheckFinished:
 		p.results = append(p.results, resultRow{
 			Check: e.Check, Status: e.Status, Reason: e.Reason,
 			VerificationMethod: e.VerificationMethod, ValidSamples: e.ValidSamples, PlannedSamples: e.PlannedSamples, CleanupStatus: e.CleanupStatus,
 		})
 		// Concurrent checks can finish in any order. Match the final report's
 		// catalog order within each result group as the live report fills in.
-		rank := func(id iuv.Check) int {
+		rank := func(id probe.Check) int {
 			if n := p.catalogOrder[id]; n > 0 {
 				return n
 			}

@@ -1,9 +1,9 @@
-// Package version identifies iuv itself, whether built as a CLI or linked into another module.
+// Package version identifies iuv-probe, whether built as a CLI or linked into another module.
 package version
 
 import "runtime/debug"
 
-const modulePath = "github.com/zhaoblake/iuv"
+const modulePath = "github.com/iuv-ai/iuv-probe"
 
 // release is set with -ldflags by the release build.
 var release string

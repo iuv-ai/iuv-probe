@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
 func list(args []string, stdout, stderr io.Writer) int {
@@ -22,9 +22,9 @@ func list(args []string, stdout, stderr io.Writer) int {
 	if f.NArg() != 0 {
 		return configError(stderr, "list", "list does not accept positional arguments")
 	}
-	var selected map[iuv.Protocol]bool
+	var selected map[probe.Protocol]bool
 	if *protocolFlag != "all" {
-		selected = make(map[iuv.Protocol]bool)
+		selected = make(map[probe.Protocol]bool)
 		for part := range strings.SplitSeq(*protocolFlag, ",") {
 			protocol, err := parseProtocol(part)
 			if err != nil {
@@ -33,8 +33,8 @@ func list(args []string, stdout, stderr io.Writer) int {
 			selected[protocol] = true
 		}
 	}
-	var checks []iuv.CheckInfo
-	for _, check := range iuv.Catalog() {
+	var checks []probe.CheckInfo
+	for _, check := range probe.Catalog() {
 		if selected == nil || selected[check.Protocol] {
 			checks = append(checks, check)
 		}

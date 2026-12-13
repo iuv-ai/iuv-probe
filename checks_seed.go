@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 var probeSeeds = [...]int{11, 23, 37, 41, 53, 67, 79, 97}
 

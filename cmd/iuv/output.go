@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
 func fail(stderr io.Writer, category, message, hint string) int {
@@ -40,20 +40,20 @@ func encodeJSON(w io.Writer, value any) error {
 }
 
 // protocolName is for human-readable output; flags, check IDs and JSON use the protocol ID.
-func protocolName(protocol iuv.Protocol) string {
+func protocolName(protocol probe.Protocol) string {
 	switch protocol {
-	case iuv.ChatCompletions:
+	case probe.ChatCompletions:
 		return "OpenAI Chat Completions"
-	case iuv.Responses:
+	case probe.Responses:
 		return "OpenAI Responses"
-	case iuv.Messages:
+	case probe.Messages:
 		return "Anthropic Messages"
 	default:
 		return string(protocol)
 	}
 }
 
-func renderReport(w io.Writer, format string, report *iuv.Report, runErr error) error {
+func renderReport(w io.Writer, format string, report *probe.Report, runErr error) error {
 	switch format {
 	case "json":
 		return encodeJSON(w, report)
@@ -68,8 +68,8 @@ func renderReport(w io.Writer, format string, report *iuv.Report, runErr error) 
 
 // resultRow is the display projection shared by progress events and final results.
 type resultRow struct {
-	Check              iuv.Check
-	Status             iuv.Status
+	Check              probe.Check
+	Status             probe.Status
 	Reason             string
 	VerificationMethod string
 	ValidSamples       int
@@ -77,7 +77,7 @@ type resultRow struct {
 	CleanupStatus      string
 }
 
-func reportRow(result iuv.Result) resultRow {
+func reportRow(result probe.Result) resultRow {
 	row := resultRow{Check: result.Check, Status: result.Status, Reason: result.Reason}
 	if v := result.Verification; v != nil {
 		row.VerificationMethod, row.ValidSamples, row.PlannedSamples = v.Method, v.ValidSamples, v.PlannedSamples
@@ -88,7 +88,7 @@ func reportRow(result iuv.Result) resultRow {
 	return row
 }
 
-func (v textView) report(report *iuv.Report, err error) []string {
+func (v textView) report(report *probe.Report, err error) []string {
 	total := len(report.Results)
 	lines := v.probeContext(report.BaseURL, report.Model, report.Protocol)
 	lines = append(lines, v.runLines(runState(err), total, total, report.HTTPAttempts, time.Duration(report.DurationMS)*time.Millisecond)...)
@@ -109,7 +109,7 @@ func (v textView) report(report *iuv.Report, err error) []string {
 
 // reportResults is shared by the live viewport and the final text report.
 // The viewport wraps wide IDs rather than letting them push terminal rows down.
-func (v textView) reportResults(protocol iuv.Protocol, results []resultRow, wrapIDs bool) []string {
+func (v textView) reportResults(protocol probe.Protocol, results []resultRow, wrapIDs bool) []string {
 	var groups [otherPriority + 1][]resultRow
 	for _, result := range results {
 		priority := attentionPriority(result.Status)
@@ -156,7 +156,7 @@ func (v textView) reportResults(protocol iuv.Protocol, results []resultRow, wrap
 	return lines
 }
 
-func renderMarkdownReport(w io.Writer, report *iuv.Report) error {
+func renderMarkdownReport(w io.Writer, report *probe.Report) error {
 	rows := make([][]string, 0, len(report.Results))
 	deep := false
 	for _, result := range report.Results {

@@ -1,4 +1,4 @@
-module github.com/zhaoblake/iuv
+module github.com/iuv-ai/iuv-probe
 
 go 1.26.0
 

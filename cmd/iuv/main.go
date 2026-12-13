@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/zhaoblake/iuv"
-	"github.com/zhaoblake/iuv/internal/version"
+	"github.com/iuv-ai/iuv-probe"
+	"github.com/iuv-ai/iuv-probe/internal/version"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -31,7 +31,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "list":
 		return list(args[1:], stdout, stderr)
 	case "probe":
-		return probe(args[1:], stdout, stderr)
+		return probeCommand(args[1:], stdout, stderr)
 	default:
 		return fail(stderr, "Unknown command", fmt.Sprintf("%q is not an iuv command.", args[0]), "iuv --help")
 	}
@@ -89,10 +89,10 @@ func flagErrorMessage(f *flag.FlagSet, err error) string {
 	}
 }
 
-func parseProtocol(value string) (iuv.Protocol, error) {
-	p := iuv.Protocol(strings.TrimSpace(value))
+func parseProtocol(value string) (probe.Protocol, error) {
+	p := probe.Protocol(strings.TrimSpace(value))
 	switch p {
-	case iuv.ChatCompletions, iuv.Responses, iuv.Messages:
+	case probe.ChatCompletions, probe.Responses, probe.Messages:
 		return p, nil
 	default:
 		return "", errors.New("unknown protocol; expected chat-completions, responses, or messages")

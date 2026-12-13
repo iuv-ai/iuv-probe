@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 func streamCheck(p Protocol) check {
 	return check{

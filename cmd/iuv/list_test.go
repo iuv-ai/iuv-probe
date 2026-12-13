@@ -7,18 +7,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
 func TestListGroupsChecks(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		flags     []string
-		protocols []iuv.Protocol
+		protocols []probe.Protocol
 	}{
-		{"default", nil, []iuv.Protocol{iuv.ChatCompletions, iuv.Responses, iuv.Messages}},
-		{"explicit all", []string{"--protocol", "all"}, []iuv.Protocol{iuv.ChatCompletions, iuv.Responses, iuv.Messages}},
-		{"filtered", []string{"--protocol", "messages, responses,messages"}, []iuv.Protocol{iuv.Responses, iuv.Messages}},
+		{"default", nil, []probe.Protocol{probe.ChatCompletions, probe.Responses, probe.Messages}},
+		{"explicit all", []string{"--protocol", "all"}, []probe.Protocol{probe.ChatCompletions, probe.Responses, probe.Messages}},
+		{"filtered", []string{"--protocol", "messages, responses,messages"}, []probe.Protocol{probe.Responses, probe.Messages}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer
@@ -28,7 +28,7 @@ func TestListGroupsChecks(t *testing.T) {
 			var want, got []string
 			for _, protocol := range tc.protocols {
 				var ids []string
-				for _, check := range iuv.Catalog() {
+				for _, check := range probe.Catalog() {
 					if check.Protocol == protocol {
 						ids = append(ids, qualified(check.Protocol, check.Check))
 					}
@@ -54,14 +54,14 @@ func TestListGroupsChecks(t *testing.T) {
 
 func TestCatalogUsesTerminalForeground(t *testing.T) {
 	v := textView{width: 100, color: true, unicode: true}
-	output := strings.Join(v.catalog(iuv.Catalog()), "\n")
+	output := strings.Join(v.catalog(probe.Catalog()), "\n")
 	if !strings.Contains(output, "\x1b[1;39mAnthropic Messages · ") || strings.Contains(output, "\x1b[38;") {
 		t.Fatal("the colored catalog should use the terminal's default foreground, with bold headings")
 	}
 }
 
 func TestCatalogAdaptsToWidth(t *testing.T) {
-	catalog := iuv.Catalog()
+	catalog := probe.Catalog()
 	matchesDescriptionStart := func(line string) bool {
 		text := strings.TrimSpace(line)
 		return text != "" && strings.HasPrefix(catalog[0].Description, text)
@@ -90,9 +90,9 @@ func TestCatalogAdaptsToWidth(t *testing.T) {
 }
 
 func TestCatalogWrapsDescriptionWithoutLosingWords(t *testing.T) {
-	var check iuv.CheckInfo
-	for _, candidate := range iuv.Catalog() {
-		if candidate.Protocol == iuv.Responses && candidate.Check == iuv.Store {
+	var check probe.CheckInfo
+	for _, candidate := range probe.Catalog() {
+		if candidate.Protocol == probe.Responses && candidate.Check == probe.Store {
 			check = candidate
 			break
 		}
@@ -102,7 +102,7 @@ func TestCatalogWrapsDescriptionWithoutLosingWords(t *testing.T) {
 	}
 	for _, width := range []int{80, 100} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
-			lines := (textView{width: width}).catalog([]iuv.CheckInfo{check})
+			lines := (textView{width: width}).catalog([]probe.CheckInfo{check})
 			start, indent := 2, 4
 			if width >= 90 {
 				start, indent = 1, len("  "+qualified(check.Protocol, check.Check)+"   ")

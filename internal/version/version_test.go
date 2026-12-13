@@ -17,9 +17,9 @@ func TestResolve(t *testing.T) {
 		{"installed CLI", "", &debug.BuildInfo{Main: main}, main.Version},
 		{"SDK dependency", "", &debug.BuildInfo{Main: host, Deps: []*debug.Module{&main}}, main.Version},
 		{"versioned replacement", "", &debug.BuildInfo{Main: host, Deps: []*debug.Module{{Path: modulePath, Version: "v1.0.0", Replace: &debug.Module{Version: "v1.3.0"}}}}, "v1.3.0"},
-		{"local replacement", "", &debug.BuildInfo{Main: host, Deps: []*debug.Module{{Path: modulePath, Version: "v1.0.0", Replace: &debug.Module{Path: "../iuv"}}}}, "dev"},
+		{"local replacement", "", &debug.BuildInfo{Main: host, Deps: []*debug.Module{{Path: modulePath, Version: "v1.0.0", Replace: &debug.Module{Path: "../iuv-probe"}}}}, "dev"},
 		{"development build", "", &debug.BuildInfo{Main: debug.Module{Path: modulePath, Version: "(devel)"}}, "dev"},
-		{"no iuv module", "", &debug.BuildInfo{Main: host}, "dev"},
+		{"no iuv-probe module", "", &debug.BuildInfo{Main: host}, "dev"},
 		{"no build info", "", nil, "dev"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

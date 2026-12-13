@@ -1,6 +1,6 @@
-// Package iuv probes observable compatibility of LLM API endpoints.
+// Package probe checks the observable compatibility of LLM API endpoints.
 // Results describe one endpoint/model at one point in time, not a provider guarantee.
-package iuv
+package probe
 
 import (
 	"net/http"

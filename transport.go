@@ -1,4 +1,4 @@
-package iuv
+package probe
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zhaoblake/iuv/internal/version"
+	"github.com/iuv-ai/iuv-probe/internal/version"
 )
 
 func (c *Client) waitSlot(ctx context.Context) error {

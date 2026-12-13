@@ -11,15 +11,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/zhaoblake/iuv"
+	"github.com/iuv-ai/iuv-probe"
 )
 
-func probe(args []string, stdout, stderr io.Writer) int {
+func probeCommand(args []string, stdout, stderr io.Writer) int {
 	f := flags("iuv probe")
 	baseURL := f.String("base-url", "", "`URL` is a service root, API prefix, or full endpoint URL.")
 	model := f.String("model", "", "Provider `MODEL` ID.")
 	apiKey := f.String("api-key", "", "Provider API `KEY`.")
-	var protocol iuv.Protocol
+	var protocol probe.Protocol
 	var protocolErr error
 	f.Func("protocol", "Exactly one `PROTOCOL`: chat-completions, responses, or messages.", func(value string) error {
 		switch {
@@ -84,15 +84,15 @@ func probe(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return badConfig(err.Error())
 	}
-	client, err := iuv.NewClient(iuv.Config{
+	client, err := probe.NewClient(probe.Config{
 		BaseURL: *baseURL, APIKey: *apiKey,
 		AttemptTimeout: *timeout, MaxRetries: *retries, MinInterval: *interval,
 	})
 	if err != nil {
 		return badConfig(err.Error())
 	}
-	runProbe := func(ctx context.Context, observe func(iuv.Event)) (*iuv.Report, error) {
-		return client.Probe(ctx, iuv.ProbeRequest{
+	runProbe := func(ctx context.Context, observe func(probe.Event)) (*probe.Report, error) {
+		return client.Probe(ctx, probe.ProbeRequest{
 			Model: *model, Protocol: protocol, Checks: checks, Deep: *deep,
 			Concurrency: *concurrency, Observer: observe,
 		})
@@ -103,7 +103,7 @@ func probe(args []string, stdout, stderr io.Writer) int {
 	if *format == "text" && *output == "" && isTerminal(stdout) {
 		display = openTerminal(stderr)
 	}
-	var report *iuv.Report
+	var report *probe.Report
 	var runErr error
 	if display == nil {
 		report, runErr = runProbe(ctx, nil)
