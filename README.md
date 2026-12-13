@@ -1,31 +1,33 @@
-# iuv
+# iuv-probe
 
 English · [简体中文](README.zh-CN.md)
 
-iuv is a CLI and Go library for checking LLM API compatibility. It distinguishes **accepting a parameter** from **honoring it**: if `stream=true` gets HTTP 200 but returns ordinary JSON instead of SSE, iuv reports `ineffective`. Results apply only to the endpoint, model, and settings tested.
+iuv-probe checks LLM API compatibility from the command line (`iuv`) or Go (`probe`). It distinguishes **accepting a parameter** from **honoring it**: if `stream=true` gets HTTP 200 but returns ordinary JSON instead of SSE, iuv reports `ineffective`. Results apply only to the endpoint, model, and settings tested.
 
 ## Installation
+
+The command is still `iuv`. Homebrew and the release archives provide the latest stable CLI. Tags through `v0.3.0` predate the Go module rename, so the source and SDK examples below use `@main` rather than `@latest`.
 
 ### macOS
 
 - **Homebrew** (Apple Silicon and Intel):
 
   ```sh
-  brew tap zhaoblake/iuv https://github.com/zhaoblake/iuv.git
-  brew install zhaoblake/iuv/iuv
+  brew tap iuv-ai/iuv-probe https://github.com/iuv-ai/iuv-probe.git
+  brew install iuv-ai/iuv-probe/iuv
   ```
 
-  If Homebrew requires explicit trust, run `brew trust --formula zhaoblake/iuv/iuv` before installing.
-- **Precompiled binaries:** Download the `darwin_arm64.tar.gz` (Apple Silicon) or `darwin_amd64.tar.gz` (Intel) archive from [GitHub Releases](https://github.com/zhaoblake/iuv/releases).
+  If Homebrew requires explicit trust, run `brew trust --formula iuv-ai/iuv-probe/iuv` before installing.
+- **Precompiled binaries:** Download the `darwin_arm64.tar.gz` (Apple Silicon) or `darwin_amd64.tar.gz` (Intel) archive from [GitHub Releases](https://github.com/iuv-ai/iuv-probe/releases).
 
 ### Windows
 
-- **WinGet:** [Submission pending](https://github.com/microsoft/winget-pkgs/pull/495773). Use the release ZIP below until iuv is available in the WinGet community repository.
-- **Precompiled binaries:** Download the `windows_amd64.zip` (x64) or `windows_arm64.zip` (ARM64) archive from [GitHub Releases](https://github.com/zhaoblake/iuv/releases).
+- **WinGet:** [Submission pending for `zhaoblake.iuv`](https://github.com/microsoft/winget-pkgs/pull/495773). Use the release ZIP below until iuv is available in the WinGet community repository.
+- **Precompiled binaries:** Download the `windows_amd64.zip` (x64) or `windows_arm64.zip` (ARM64) archive from [GitHub Releases](https://github.com/iuv-ai/iuv-probe/releases).
 
 ### Linux
 
-- **Precompiled binaries:** Download the `linux_amd64.tar.gz` or `linux_arm64.tar.gz` archive from [GitHub Releases](https://github.com/zhaoblake/iuv/releases).
+- **Precompiled binaries:** Download the `linux_amd64.tar.gz` or `linux_arm64.tar.gz` archive from [GitHub Releases](https://github.com/iuv-ai/iuv-probe/releases).
 
 For a manual install, verify the archive against `checksums.txt`, extract it, and put `iuv` (`iuv.exe` on Windows) in a directory on your `PATH`. No Go installation is needed.
 
@@ -34,7 +36,7 @@ For a manual install, verify the archive against `checksums.txt`, extract it, an
 With Go 1.26 or later:
 
 ```sh
-go install github.com/zhaoblake/iuv/cmd/iuv@latest
+go install github.com/iuv-ai/iuv-probe/cmd/iuv@main
 ```
 
 To build from a local checkout instead, run `go install ./cmd/iuv` from the repository root. Add `GOBIN` to your `PATH` (`$GOPATH/bin` if unset, typically `$HOME/go/bin`).
@@ -52,7 +54,7 @@ iuv probe --base-url "$BASE_URL" --model "$MODEL" --api-key "$API_KEY" \
   --format json --output report.json
 ```
 
-`list` sends no requests. `probe` sends real requests and may incur charges. Each run requires exactly one `--protocol`: `chat-completions`, `responses`, or `messages`. To check multiple protocols, run `probe` separately for each. Without `--include`, the CLI runs every check for that protocol (equivalent to `Checks: iuv.AllChecks(protocol)` in the SDK). Use `--include` with one or more check IDs to narrow the selection; an explicitly empty `--include` is an error. The example checks only streaming and its required baseline. If the baseline fails, the remaining checks are skipped; see the baseline result for the evidence.
+`list` sends no requests. `probe` sends real requests and may incur charges. Each run requires exactly one `--protocol`: `chat-completions`, `responses`, or `messages`. To check multiple protocols, run `probe` separately for each. Without `--include`, the CLI runs every check for that protocol (equivalent to `Checks: probe.AllChecks(protocol)` in the SDK). Use `--include` with one or more check IDs to narrow the selection; an explicitly empty `--include` is an error. The example checks only streaming and its required baseline. If the baseline fails, the remaining checks are skipped; see the baseline result for the evidence.
 
 Run `iuv --help` for a quick start or `iuv probe --help` for the required flags and defaults. In a terminal, omit `--format` and `--output` to see the report fill in as checks finish. If it doesn't fit, use `↑` / `↓` or `PgUp` / `PgDn` to scroll, and `f` to return to the top. Press `Ctrl+C` to cancel a running probe. When the probe finishes, it prints the full report to your terminal scrollback without waiting for input. Set `NO_COLOR=1` to keep the same layout without colors.
 
@@ -96,7 +98,7 @@ Exit code `0` means the run completed, not that checks passed. In CI, inspect th
 | OpenAI Responses (`responses`) | Streaming, tool calls, JSON Schema, `store`, `metadata` |
 | Anthropic Messages (`messages`) | Streaming, tool calls, `stop_sequences`, `thinking` |
 
-`iuv list` groups checks by protocol and shows each full description alongside the fully qualified check ID you can pass to `--include` (e.g. `responses.stream`). In the SDK the protocol is separate, so use the protocol-local check name `iuv.Stream`. In a narrow terminal, the description starts on an indented line below the ID.
+`iuv list` groups checks by protocol and shows each full description alongside the fully qualified check ID you can pass to `--include` (e.g. `responses.stream`). In the SDK the protocol is separate, so use the protocol-local check name `probe.Stream`. In a narrow terminal, the description starts on an indented line below the ID.
 
 Run `iuv probe --help` for probe options. Basic mode is the default. The baseline uses a minimal non-streaming request and leaves reasoning settings at provider defaults. Deep statistical checks (`temperature`, `top_p`, and `seed`, where available) request reasoning off for their own preflight and samples. If a provider rejects that request template during preflight, only that experiment is inconclusive.
 
@@ -104,13 +106,19 @@ Run `iuv probe --help` for probe options. Basic mode is the default. The baselin
 
 ## Go library
 
-Import `github.com/zhaoblake/iuv` to run the same checks in Go:
+Add the module to your Go project:
+
+```sh
+go get github.com/iuv-ai/iuv-probe@main
+```
+
+Import `"github.com/iuv-ai/iuv-probe"` as package `probe`. If you used the old module, update the import path and change `iuv.` references to `probe.`, or use `import iuv "github.com/iuv-ai/iuv-probe"` to keep existing calls.
 
 ```go
-client, err := iuv.NewClient(iuv.Config{BaseURL: baseURL, APIKey: apiKey})
+client, err := probe.NewClient(probe.Config{BaseURL: baseURL, APIKey: apiKey})
 if err != nil { return err }
-report, err := client.Probe(ctx, iuv.ProbeRequest{
-	Model: model, Protocol: iuv.Responses, Checks: []iuv.Check{iuv.Stream, iuv.Tools},
+report, err := client.Probe(ctx, probe.ProbeRequest{
+	Model: model, Protocol: probe.Responses, Checks: []probe.Check{probe.Stream, probe.Tools},
 })
 if err != nil { return err } // A canceled run can return a partial report.
 if !report.AllSupported() {
@@ -118,4 +126,4 @@ if !report.AllSupported() {
 }
 ```
 
-Reuse a client across models. `Config.AttemptTimeout` bounds one HTTP attempt; use a context deadline for the whole probe. Leave `Checks` nil or pass `[]iuv.Check{iuv.Baseline}` to probe only the baseline. An explicitly empty slice is rejected. Use `iuv.AllChecks(protocol)` for a full run or `iuv.Catalog()` to inspect check descriptions across protocols without sending requests. Checks run serially by default. Set `Concurrency` to opt into parallel checks, `Deep: true` for additional experiments, or `Observer` for progress events. `report.Find(iuv.Stream)` looks up one result. `report.HTTPAttempts` includes all HTTP attempts started, including retries and cleanup.
+Reuse a client across models. `Config.AttemptTimeout` bounds one HTTP attempt; use a context deadline for the whole probe. Leave `Checks` nil or pass `[]probe.Check{probe.Baseline}` to probe only the baseline. An explicitly empty slice is rejected. Use `probe.AllChecks(protocol)` for a full run or `probe.Catalog()` to inspect check descriptions across protocols without sending requests. Checks run serially by default. Set `Concurrency` to opt into parallel checks, `Deep: true` for additional experiments, or `Observer` for progress events. `report.Find(probe.Stream)` looks up one result. `report.HTTPAttempts` includes all HTTP attempts started, including retries and cleanup.
